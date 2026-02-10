@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generador de Verdades | El Juego</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        :root {
+    --primary: #00ff41; /* Verde Matrix/Terminal */
+    --accent: #faaa09;
+    --bg: #05080a;
+    --scanline: rgba(18, 16, 16, 0.3);
+}
+
+body { 
+    font-family: 'Courier New', Courier, monospace; 
+    background-color: var(--bg);
+    /* Efecto de Rejilla de Datos */
+    background-image: 
+        linear-gradient(0deg, transparent 24%, rgba(0, 255, 65, .05) 25%, rgba(0, 255, 65, .05) 26%, transparent 27%, transparent 74%, rgba(0, 255, 65, .05) 75%, rgba(0, 255, 65, .05) 76%, transparent 77%, transparent),
+        linear-gradient(90deg, transparent 24%, rgba(0, 255, 65, .05) 25%, rgba(0, 255, 65, .05) 26%, transparent 27%, transparent 74%, rgba(0, 255, 65, .05) 75%, rgba(0, 255, 65, .05) 76%, transparent 77%, transparent);
+    background-size: 50px 50px;
+    color: var(--primary);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    margin: 0;
+    overflow-x: hidden;
+    position: relative;
+}
+
+/* Efecto de línea de escaneo que baja por la pantalla */
+body::before {
+    content: " ";
+    display: block;
+    position: absolute;
+    top: 0; left: 0; bottom: 0; right: 0;
+    background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), 
+                linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+    z-index: 2;
+    background-size: 100% 2px, 3px 100%;
+    pointer-events: none;
+}
+
+/* Animación de luz de escáner */
+body::after {
+    content: "";
+    position: absolute;
+    top: -100%;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(0deg, transparent 0%, rgba(0, 255, 65, 0.1) 50%, transparent 100%);
+    animation: scanning 8s linear infinite;
+    z-index: 1;
+    pointer-events: none;
+}
+
+@keyframes scanning {
+    0% { top: -100%; }
+    100% { top: 100%; }
+}
+
+.card {
+    background: rgba(10, 15, 20, 0.9);
+    padding: 2rem;
+    border-radius: 5px;
+    box-shadow: 0 0 20px rgba(0, 255, 65, 0.2);
+    width: 90%;
+    max-width: 450px;
+    border: 2px solid var(--primary);
+    position: relative;
+    z-index: 10;
+    /* Efecto de parpadeo leve */
+    animation: flicker 0.15s infinite alternate;
+}
+
+h2 { 
+    text-align: center; 
+    color: var(--primary); 
+    text-transform: uppercase;
+    letter-spacing: 3px;
+    text-shadow: 0 0 10px var(--primary);
+}
+
+input {
+    width: 100%;
+    padding: 0.75rem;
+    background: #000;
+    border: 1px solid var(--primary);
+    border-radius: 0;
+    color: var(--primary);
+    font-family: 'Courier New', monospace;
+    outline: none;
+    margin-bottom: 1rem;
+}
+
+input:focus {
+    box-shadow: 0 0 10px var(--primary);
+}
+
+button {
+    width: 100%;
+    padding: 1rem;
+    background: var(--primary);
+    border: none;
+    color: black;
+    font-weight: bold;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: all 0.3s;
+    box-shadow: 0 0 15px var(--primary);
+}
+
+button:hover {
+    background: white;
+    box-shadow: 0 0 25px white;
+}
+
+@keyframes flicker {
+    0% { opacity: 0.98; }
+    100% { opacity: 1; }
+}
+
+        .card {
+            background: #1e293b;
+            padding: 2rem;
+            border-radius: 1rem;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            width: 90%;
+            max-width: 450px;
+            border: 1px solid #334155;
+            z-index: 10;
+        }
+
+        h2 { text-align: center; color: var(--accent); margin-bottom: 1.5rem; }
+        .input-group { margin-bottom: 1rem; }
+        label { display: block; font-size: 0.8rem; color: #94a3b8; margin-bottom: 0.3rem; }
+
+        input {
+            width: 100%;
+            padding: 0.75rem;
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 0.5rem;
+            color: white;
+            outline: none;
+            transition: border 0.3s;
+        }
+
+        input:focus { border-color: var(--primary); }
+
+        button {
+            width: 100%;
+            padding: 1rem;
+            background: linear-gradient(45deg, var(--primary), var(--accent));
+            border: none;
+            border-radius: 0.5rem;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            text-transform: uppercase;
+            margin-top: 1rem;
+            transition: all 0.2s;
+        }
+
+        button:active { transform: scale(0.98); }
+
+        #pantalla-resultado {
+            display: none;
+            background: #334155;
+            padding: 1.5rem;
+            border-radius: 0.5rem;
+            margin-top: 1.5rem;
+            border-left: 5px solid var(--accent);
+        }
+
+        .resaltado { color: var(--accent); font-weight: bold; }
+
+        /* Estilo para el botón de WhatsApp */
+        .btn-whatsapp {
+            background: #25d366 !important;
+            margin-top: 0.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2 class="titulo-maquina">
+    ingresa los datos a continuacion <br>
+    <small style="font-size: 0.5em;">la inteligencia artificial te dira que va a pasar</small>
+        <small style="font-size: 0.5em;">PROCESANDO AÑO 2026...</small>
+
+</h2>
+    
+    <div id="formulario">
+        <div class="input-group"><label>tu nombre</label><input type="text" id="a"></div>
+        <div class="input-group"><label>tu color favorito</label><input type="text" id="b"></div>
+        <div class="input-group"><label>que ciudad quieres ir a conocer</label><input type="text" id="c"></div>
+        <div class="input-group"><label>con quien vaz a ir </label><input type="text" id="d"></div>
+        <div class="input-group"><label>que deporte practicas </label><input type="text" id="e"></div>
+        <div class="input-group"><label>tu comida favorita</label><input type="text" id="f"></div>
+        <div class="input-group"><label>lo que mas te gusta hacer </label><input type="text" id="g"></div>
+        
+        <button onclick="procesar()"> vamos a Generar tu Destino </button>
+    </div>
+
+    <div id="pantalla-resultado">
+        <p id="texto-historia"></p>
+        <button id="btnWp" class="btn-whatsapp" onclick="compartirWhatsApp()">Compartir en WhatsApp    📱</button>
+        <button onclick="reiniciar()" style="background: #475569; font-size: 0.7rem;">Volver a intentar</button>
+    </div>
+</div>
+
+<script>
+    function lanzarFuegos() {
+        var duration = 3 * 1000;
+        var end = Date.now() + duration;
+
+        (function frame() {
+            confetti({
+                particleCount: 7,
+                angle: 60,
+                spread: 55,
+                origin: { x: 0 },
+                colors: ['#2563eb', '#d946ef']
+            });
+            confetti({
+                particleCount: 7,
+                angle: 120,
+                spread: 55,
+                origin: { x: 1 },
+                colors: ['#2563eb', '#d946ef']
+            });
+
+            if (Date.now() < end) {
+                requestAnimationFrame(frame);
+            }
+        }());
+    }
+
+    function maquinaDeEscribir(elemento, texto, velocidad) {
+        let i = 0;
+        elemento.innerHTML = "";
+        // Ocultar botón de compartir mientras escribe
+        document.getElementById('btnWp').style.opacity = "0";
+        
+        function escribir() {
+            if (i < texto.length) {
+                if (texto.charAt(i) === "<") {
+                    let tagEnd = texto.indexOf(">", i);
+                    elemento.innerHTML += texto.substring(i, tagEnd + 1);
+                    i = tagEnd + 1;
+                } else {
+                    elemento.innerHTML += texto.charAt(i);
+                    i++;
+                }
+                setTimeout(escribir, velocidad);
+            } else {
+                document.getElementById('btnWp').style.opacity = "1";
+            }
+        }
+        escribir();
+    }
+
+    let textoFinalParaCompartir = "";
+
+    function procesar() {
+        const datos = {
+            nombre: document.getElementById('a').value.trim(),
+            color: document.getElementById('b').value.trim(),
+            ciudad: document.getElementById('c').value.trim(),
+            compa: document.getElementById('d').value.trim(),
+            deporte: document.getElementById('e').value.trim(),
+            comida: document.getElementById('f').value.trim(),
+            hobby: document.getElementById('g').value.trim()
+        };
+
+        if (Object.values(datos).some(val => val === "")) {
+            alert("⚠️ ¡Faltan datos! Un experto no deja campos vacíos.");
+            return;
+        }
+
+        // Texto con HTML para la pantalla
+        const mensajeHTML = `¡Atención <span class="resaltado">${datos.nombre}</span>! <br><br>
+        Como te la pasas solo dándole a <span class="resaltado">${datos.deporte}</span>, y te crees bueno
+        no vas a conseguir ni para comprar un juguetico color <span class="resaltado">${datos.color}</span>. <br><br>
+        Así que deja de estar tragando <span class="resaltado">${datos.comida}</span> o nunca irás a 
+        <span class="resaltado">${datos.ciudad}</span>. <br><br>
+        no vas a tener plata ni para ir de compras a todo a 5mil con <span class="resaltado">${datos.compa}</span>
+        Y deja ya de tanto <span class="resaltado">${datos.hobby}</span>, ¡mejor ve a trabajar!`;
+
+        // Texto plano para WhatsApp
+        textoFinalParaCompartir = `*¡acabo de jugar en y este es el resultado !* 🚀\n\nAtención ${datos.nombre}, como te la pasas dándole a ${datos.deporte}, no vas a conseguir ni un moño ${datos.color}. ¡Deja de comer ${datos.comida} y ve a trabajar si quieres ir a ${datos.ciudad}! juega a ver como te va en  😂`;
+
+        document.getElementById('formulario').style.display = 'none';
+        document.getElementById('pantalla-resultado').style.display = 'block';
+        
+        lanzarFuegos();
+        maquinaDeEscribir(document.getElementById('texto-historia'), mensajeHTML, 30);
+    }
+
+    function compartirWhatsApp() {
+        const url = `https://api.whatsapp.com/send?text=${encodeURIComponent(textoFinalParaCompartir)}`;
+        window.open(url, '_blank');
+    }
+
+    function reiniciar() {
+        document.querySelectorAll('input').forEach(input => input.value = "");
+        document.getElementById('formulario').style.display = 'block';
+        document.getElementById('pantalla-resultado').style.display = 'none';
+    }
+</script>
+
+</body>
+</html>
